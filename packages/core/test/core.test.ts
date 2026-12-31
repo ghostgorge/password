@@ -204,6 +204,7 @@ describe('账号关系', () => {
 
   it('手机号失守：顺着邮箱牵连到银行（两道验证都在这个号上）', () => {
     expect(state('phone')).toEqual({ mail: 'exposed', bank: 'exposed', game: 'guarded' });
+    expect(blastRadius(all, 'phone').find((r) => r.item.id === 'bank')).toMatchObject({ via: 'mail', depth: 2, roles: ['recover'] });
   });
   it('只丢邮箱：银行还有手机号挡着', () => {
     expect(state('mail')).toEqual({ bank: 'guarded', game: 'guarded' });

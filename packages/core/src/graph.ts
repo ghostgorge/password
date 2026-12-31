@@ -52,7 +52,8 @@ export function blastRadius(items: Item[], startId: string): Reach[] {
           lost.add(item.id);
           next.push(item.id);
         } else if (prev) continue;
-        found.set(item.id, { item, depth: prev?.depth ?? depth, via: prev?.via ?? via, roles, state });
+        // via 记的是真正让它失守的那一环，而不是最先碰到的那一环
+        found.set(item.id, { item, depth, via, roles, state });
       }
     }
     // 新失守的账号可能正好是别人的第二道验证，重新检查那些 guarded 的条目
@@ -106,7 +107,7 @@ export function makePlan(items: Item[], targetId: string, kind: Plan['kind']): P
         step('马上做', '用别人的手机联系运营商，挂失这个号码（防止对方收验证码）'),
         step('马上做', '联系银行和支付平台，临时冻结支付功能'),
         step('马上做', '用查找手机功能锁定或抹掉丢失的手机'),
-        step('马上做', '在钥谱“设备”页移除丢失的手机'),
+        step('马上做', '在钥谱的“设置”里移除丢失的手机'),
       );
     } else {
       steps.push(step('马上做', `修改“${target.title}”的密码，并退出所有其他设备`, target.id));
