@@ -2,7 +2,7 @@ import { type CharOptions, DEFAULT_CHARS, generateChars, generatePinyin } from '
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from './app.tsx';
-import { CLIP_SECONDS } from './platform.ts';
+import { CLIP_NOTE } from './platform.ts';
 import { Button, CopyButton, SecretText } from './ui.tsx';
 
 export function Generator({ onUse }: { onUse?(v: string): void }) {
@@ -21,7 +21,7 @@ export function Generator({ onUse }: { onUse?(v: string): void }) {
     <div className="generator">
       <div className="output"><SecretText value={out.value} />
         <button type="button" className="icon" aria-label="换一个" onClick={() => again(n + 1)}><RefreshCw /></button>
-        <CopyButton get={() => out.value} secret onCopied={() => toast(`已复制，${CLIP_SECONDS} 秒后清空剪贴板`)} />
+        <CopyButton get={() => out.value} secret onCopied={() => toast(`已复制，${CLIP_NOTE}`)} />
       </div>
       <p className="muted">约 {out.bits} 位随机强度{out.bits >= 75 ? '，很强' : out.bits >= 55 ? '，够日常使用' : '，偏弱，建议加长'}</p>
       <fieldset className="seg"><legend className="offscreen">样式</legend>

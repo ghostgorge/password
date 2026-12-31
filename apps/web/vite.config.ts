@@ -2,14 +2,12 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// 桌面端和安卓端把页面打进安装包，不需要也不应该再有 Service Worker 缓存
-const native = process.env.YUEPU_NATIVE === '1';
-
-export default defineConfig({
+// 桌面端和安卓端把页面打进安装包，不需要也不应该再有 Service Worker 缓存（--mode native）
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
-      disable: native,
+      disable: mode === 'native',
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
@@ -26,4 +24,4 @@ export default defineConfig({
   ],
   server: { port: 5173, proxy: { '/v1': 'http://127.0.0.1:8787' } },
   build: { target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 4000 },
-});
+}));

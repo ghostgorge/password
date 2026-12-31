@@ -3,7 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview" },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:native": "vite build --mode native --outDir dist-native",
+    "preview": "vite preview"
+  },
   "dependencies": {
     "@yuepu/core": "*",
     "idb": "^8.0.4",

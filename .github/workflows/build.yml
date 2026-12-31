@@ -1,0 +1,83 @@
+name: 构建
+on:
+  push:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:extension
+      - uses: actions/upload-artifact@v4
+        with: { name: yuepu-extension, path: apps/extension/dist }
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/server/Dockerfile -t yuepu .
+      - name: 启动并检查
+        run: |
+          docker run -d --name y -p 8787:8787 --read-only --tmpfs /tmp --cap-drop ALL yuepu
+          for i in $(seq 20); do curl -fs localhost:8787/v1/health && break; sleep 1; done
+          curl -fs localhost:8787/ | grep -q 钥谱
+          docker logs y
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run sync -w @yuepu/android
+      - name: 编译并跑单元测试
+        working-directory: apps/android/android
+        run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: yuepu-android-debug, path: apps/android/android/app/build/outputs/apk/debug/*.apk }
+      - name: 打开硬件加速
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: 在模拟器里实际启动
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash e2e/android.sh
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - run: npm ci
+      - run: npm run build -w @yuepu/desktop -- --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with: { name: yuepu-windows, path: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe }

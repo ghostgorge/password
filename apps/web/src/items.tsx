@@ -5,7 +5,7 @@ import { ArrowLeft, CreditCard, FileKey, Fingerprint, GitFork, IdCard, KeyRound,
 import { type ComponentType, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useApp } from './app.tsx';
 import { Editor } from './editor.tsx';
-import { CLIP_SECONDS } from './platform.ts';
+import { CLIP_NOTE } from './platform.ts';
 import { go } from './shell.tsx';
 import { Button, CopyButton, Dialog, Empty, Meter, SecretText, daysUntil, fmtDate, fmtTime } from './ui.tsx';
 
@@ -119,7 +119,7 @@ function Detail({ item, onEdit }: { item: Item; onEdit(i: Item): void }) {
   const { value: secrets, open } = useSecrets(item);
   const deps = useMemo(() => dependentsOf(items, item.id), [items, item.id]);
   const Icon = ICON[item.type];
-  const copied = (tail = false) => toast(tail && item.tail ? `已复制，还要补上最后 ${item.tail.missing} 位${item.tail.hint ? `（${item.tail.hint}）` : ''}` : `已复制，${CLIP_SECONDS} 秒后清空剪贴板`);
+  const copied = (tail = false) => toast(tail && item.tail ? `已复制，还要补上最后 ${item.tail.missing} 位${item.tail.hint ? `（${item.tail.hint}）` : ''}` : `已复制，${CLIP_NOTE}`);
   const keys = Object.keys(secrets?.fields ?? {}).filter((k) => k !== 'totp' && secrets!.fields[k]);
 
   return (

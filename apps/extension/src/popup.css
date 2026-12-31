@@ -1,0 +1,9 @@
+html, body, #root { height: auto; }
+body { width: 380px; min-height: 420px; }
+.popup { padding: 16px; min-height: 420px; display: flex; flex-direction: column; }
+.popup h1 { font-size: 22px; }
+.popup h2 { margin: 14px 0 4px; }
+.hits { list-style: none; margin: 0; padding: 0; }
+.hits li { display: flex; align-items: center; gap: 8px; min-height: 58px; border-bottom: 1px solid var(--rule); }
+.popup footer { margin-top: auto; padding-top: 12px; display: flex; justify-content: space-between; }
+dialog { width: 350px; }

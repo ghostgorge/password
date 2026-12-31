@@ -1,0 +1,12 @@
+{
+  "name": "@yuepu/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "web": "npm run build -w @yuepu/web --prefix ../..",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": { "@tauri-apps/cli": "^2.13.1" }
+}

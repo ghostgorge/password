@@ -1,0 +1,8 @@
+{
+  "appId": "app.yuepu.android",
+  "appName": "钥谱",
+  "webDir": "../web/dist-native",
+  "loggingBehavior": "none",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false, "backgroundColor": "#0d4557" },
+  "server": { "androidScheme": "http" }
+}

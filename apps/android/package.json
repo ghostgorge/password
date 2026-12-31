@@ -1,0 +1,13 @@
+{
+  "name": "@yuepu/android",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "npm run build:native -w @yuepu/web --prefix ../.. && cap sync android",
+    "open": "cap open android",
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": { "@capacitor/android": "^9.2.1", "@capacitor/core": "^9.2.1" },
+  "devDependencies": { "@capacitor/cli": "^9.2.1" }
+}

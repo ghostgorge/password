@@ -1,0 +1,20 @@
+# 用法见 README“部署同步服务器”。把域名写进 .env：YUEPU_DOMAIN=pass.example.com
+services:
+  yuepu:
+    build: { context: ., dockerfile: apps/server/Dockerfile }
+    restart: unless-stopped
+    environment: { TRUST_PROXY: "1" }
+    volumes: ["yuepu-data:/data"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  caddy: # 自动申请并续期 HTTPS 证书
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${YUEPU_DOMAIN:?请在 .env 里设置 YUEPU_DOMAIN} --to yuepu:8787
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy-data:/data"]
+volumes:
+  yuepu-data:
+  caddy-data:

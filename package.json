@@ -11,6 +11,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "build:extension": "npm run build -w @yuepu/extension",
     "dev": "npm run dev -w @yuepu/web",
     "server": "npm start -w @yuepu/server",
     "build": "npm run build -w @yuepu/web",

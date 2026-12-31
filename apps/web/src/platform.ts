@@ -10,7 +10,7 @@ export interface FillEntry {
   missing: number;
 }
 
-/** 安卓原生插件，实现见 apps/android/android/app/src/main/java/app/yuepu/YuepuPlugin.kt */
+/** 安卓原生插件，实现见 apps/android/android/app/src/main/java/app/yuepu/android/YuepuPlugin.kt */
 interface NativePlugin {
   info(): Promise<{ model: string }>;
   biometricStatus(): Promise<{ available: boolean; enrolled: boolean }>;
@@ -27,13 +27,14 @@ interface NativePlugin {
 }
 
 interface Globals {
-  Capacitor?: { isNativePlatform?(): boolean; registerPlugin?<T>(n: string): T; Plugins?: Record<string, unknown> };
+  /** 由安卓壳注入，这里直接用它的底层调用，网页层因此不必依赖 Capacitor 的 JS 包 */
+  Capacitor?: { isNativePlatform?(): boolean; nativePromise?(plugin: string, method: string, options?: unknown): Promise<unknown> };
   __TAURI__?: { clipboardManager?: { writeText(t: string): Promise<void>; readText(): Promise<string> } };
 }
 const g = globalThis as unknown as Globals;
 
-export const native: NativePlugin | null = g.Capacitor?.isNativePlatform?.()
-  ? ((g.Capacitor.Plugins?.Yuepu as NativePlugin | undefined) ?? g.Capacitor.registerPlugin?.<NativePlugin>('Yuepu') ?? null)
+export const native: NativePlugin | null = g.Capacitor?.isNativePlatform?.() && g.Capacitor.nativePromise
+  ? (new Proxy({}, { get: (_t, method: string) => (o?: unknown) => g.Capacitor!.nativePromise!('Yuepu', method, o ?? {}) }) as NativePlugin)
   : null;
 export const tauri = g.__TAURI__ ?? null;
 export const isExtension = location.protocol === 'chrome-extension:' || location.protocol === 'moz-extension:';
@@ -49,7 +50,9 @@ export async function guessDeviceName(): Promise<string> {
   return { desktop: `${os} 电脑`, extension: `${os} 浏览器插件`, web: `${os} 网页`, android: '安卓手机' }[kind];
 }
 
-export const CLIP_SECONDS = 30;
+const CLIP_SECONDS = 30;
+/** 手机退到后台后系统可能暂停应用，清空时间不能保证准确，所以不报秒数 */
+export const CLIP_NOTE = native ? '稍后会清空剪贴板' : `${CLIP_SECONDS} 秒后清空剪贴板`;
 let clipTimer: ReturnType<typeof setTimeout> | undefined;
 
 async function rawCopy(text: string): Promise<void> {

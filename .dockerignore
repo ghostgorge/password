@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/dist-native
+**/data
+apps/desktop
+apps/android
+apps/extension
+.git

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "钥谱",
+  "mainBinaryName": "yuepu",
+  "version": "0.1.0",
+  "identifier": "app.yuepu.desktop",
+  "build": {
+    "frontendDist": "../../web/dist-native",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev -w @yuepu/web --prefix ../..",
+    "beforeBuildCommand": "npm run build:native -w @yuepu/web --prefix ../.."
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src ipc: http://ipc.localhost https: http:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb"],
+    "category": "Utility",
+    "shortDescription": "记得每个账号怎么登录、绑着谁的密码本",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "windows": { "nsis": { "languages": ["SimpChinese"], "installMode": "currentUser" } }
+  }
+}
