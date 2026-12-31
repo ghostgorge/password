@@ -72,22 +72,32 @@ def touch():
     adb('emu', 'finger', 'touch', '1'); time.sleep(0.4); adb('emu', 'finger', 'remove'); time.sleep(0.8)
 def ok(s): print('✓', s, flush=True)
 
+def prints():
+    """系统里已录入的指纹数；传感器还没就绪时返回 None"""
+    m = re.search(r'"count":\s*(\d+)', sh('dumpsys fingerprint'))
+    return int(m[1]) if m else None
 def enroll():
+    end = time.time() + 60
+    while prints() is None and time.time() < end: time.sleep(2)
+    print('指纹传感器：', '就绪' if prints() is not None else '60 秒内没有就绪', flush=True)
     sh('locksettings set-pin 1111')
-    sh('am start -a android.settings.FINGERPRINT_ENROLL')
-    for _ in range(45):
-        time.sleep(1)
-        ns = nodes()
-        words = [label(n).lower() for n in ns]
-        if any(w in ('done', '完成') for w in words):
-            tap(next(n for n in ns if label(n).lower() in ('done', '完成'))); break
-        pin = next((n for n in ns if n.get('class') == 'android.widget.EditText'), None)
-        go = next((n for n in ns if label(n).lower() in ('more', 'i agree', 'agree', 'next', 'start', 'continue') and n.get('clickable') == 'true'), None)
-        if pin: tap(pin); sh('input text 1111'); sh('input keyevent 66')
-        elif go: tap(go)
-        else: touch()
-    sh('input keyevent 3')
-    if not re.search(r'"count":[1-9]', sh('dumpsys fingerprint')): print('! 系统里没有查到已录入的指纹', flush=True)
+    for attempt in range(3):
+        sh('am start -a android.settings.FINGERPRINT_ENROLL')
+        for _ in range(45):
+            time.sleep(1)
+            ns = nodes()
+            pin = next((n for n in ns if n.get('class') == 'android.widget.EditText'), None)
+            done = next((n for n in ns if label(n).lower() in ('done', '完成')), None)
+            go = next((n for n in ns if label(n).lower() in ('more', 'i agree', 'agree', 'next', 'start', 'continue') and n.get('clickable') == 'true'), None)
+            if done: tap(done); break
+            if pin: tap(pin); sh('input text 1111'); sh('input keyevent 66')
+            elif go: tap(go)
+            else: touch()
+        seen = [label(n) for n in last if label(n)][:12]
+        sh('input keyevent 3')
+        if prints(): return
+        print(f'! 第 {attempt + 1} 次没有录入指纹，当时界面：{seen}', flush=True)
+    raise SystemExit('✗ 模拟器录不进指纹，后面的步骤无法测试\n' + sh('dumpsys fingerprint')[:1500] + sh('dumpsys biometric')[:1500])
 
 adb('install', '-r', f'{OUT}/release/app-release.apk', check=True)
 adb('install', '-r', f'{OUT}/androidTest/debug/app-debug-androidTest.apk', check=True)

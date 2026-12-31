@@ -232,18 +232,18 @@ function Erase({ storage, onErased, onClose }: { storage: VaultStorage; onErased
 
 function Android() {
   const { vault, prefs, setPrefs, toast } = useApp();
-  const [bio, setBio] = useState({ available: false, enrolled: false });
+  const [bio, setBio] = useState<{ available: boolean; enrolled: boolean } | null>(null);
   const [fill, setFill] = useState({ supported: false, active: false, ready: false });
   const load = useCallback(() => { void native!.biometricStatus().then(setBio).catch(() => undefined); void native!.autofillStatus().then(setFill).catch(() => undefined); }, []);
   useEffect(() => { load(); document.addEventListener('visibilitychange', load); return () => document.removeEventListener('visibilitychange', load); }, [load]);
   const fail = (e: Error) => toast(e.message || '没有完成');
   return (
     <Section title="手机">
-      <label className="check"><input type="checkbox" disabled={!bio.enrolled} checked={prefs.biometric} onChange={(e) => {
+      <label className="check"><input type="checkbox" disabled={!bio?.enrolled} checked={prefs.biometric} onChange={(e) => {
         const want = e.target.checked;
         void (want ? native!.biometricSave({ key: vault.exportKeyForBiometrics() }) : native!.biometricClear()).then(() => setPrefs({ biometric: want }), fail);
-      }} /><span><b>指纹解锁</b>{!bio.available ? '：这台手机不支持' : !bio.enrolled ? '：请先在系统设置里录入指纹' : '：重要内容仍然要主密码'}</span></label>
-      <label className="check"><input type="checkbox" disabled={!fill.supported || !bio.enrolled} checked={prefs.autofill} onChange={(e) => {
+      }} /><span><b>指纹解锁</b>{!bio ? '：正在检查手机是否支持…' : !bio.available ? '：这台手机不支持' : !bio.enrolled ? '：请先在系统设置里录入指纹' : '：重要内容仍然要主密码'}</span></label>
+      <label className="check"><input type="checkbox" disabled={!fill.supported || !bio?.enrolled} checked={prefs.autofill} onChange={(e) => {
         const want = e.target.checked;
         void (want ? Promise.resolve() : native!.autofillClear()).then(() => { setPrefs({ autofill: want }); if (want && !fill.active) return native!.autofillOpenSettings(); }).catch(fail);
       }} /><span><b>在其他应用里自动填充</b>：每次填充都要验证指纹，只包含普通账号</span></label>
