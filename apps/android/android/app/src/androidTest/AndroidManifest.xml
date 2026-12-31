@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 测试包里带一个假的登录页，充当“别的应用”，用来验证自动填充 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="假登录页">
+        <activity android:name="app.yuepu.android.FakeLoginActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    </application>
+</manifest>

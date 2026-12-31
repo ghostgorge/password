@@ -20,6 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: node e2e/breach.mjs
       - run: npm run build
       - run: npm run build:extension
       - uses: actions/upload-artifact@v4
@@ -51,21 +52,22 @@ jobs:
       - run: npm run sync -w @yuepu/android
       - name: 编译并跑单元测试
         working-directory: apps/android/android
-        run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest assembleDebug
+        run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with: { name: yuepu-android-debug, path: apps/android/android/app/build/outputs/apk/debug/*.apk }
       - name: 打开硬件加速
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: 在模拟器里实际启动
+      - name: 在模拟器里跑完整流程
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash e2e/android.sh
+          profile: pixel_6
+          script: python3 e2e/android.py
 
   windows:
     runs-on: windows-latest
