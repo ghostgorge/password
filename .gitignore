@@ -1,0 +1,16 @@
+node_modules/
+dist/
+data/
+*.db
+*.db-*
+*.ypbak
+*.apk
+*.aab
+*.jks
+*.keystore
+.env
+.DS_Store
+test-results/
+playwright-report/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/schemas/
