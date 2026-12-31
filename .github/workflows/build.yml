@@ -67,6 +67,7 @@ jobs:
           target: google_apis
           disable-animations: true
           profile: pixel_6
+          enable-hw-keyboard: true
           script: python3 e2e/android.py
 
   windows:
