@@ -79,7 +79,7 @@ def enroll():
         else: touch()
     sh('input keyevent 3')
 
-adb('install', '-r', f'{OUT}/debug/app-debug.apk', check=True)
+adb('install', '-r', f'{OUT}/release/app-release.apk', check=True)
 adb('install', '-r', f'{OUT}/androidTest/debug/app-debug-androidTest.apk', check=True)
 adb('logcat', '-c')
 sh('settings put secure show_ime_with_hard_keyboard 0')

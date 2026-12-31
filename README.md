@@ -44,14 +44,16 @@ docker compose logs yuepu     # 查看邀请码
 
 ## 安装各端
 
-每次推送代码，GitHub Actions 会自动编译，在仓库的 Actions 页面进入最近一次“构建”，从底部下载：
+到仓库的 [Releases](https://github.com/ghostgorge/password/releases/latest) 页面下载：
 
-| 端 | 下载项 | 说明 |
+| 端 | 文件 | 说明 |
 |---|---|---|
-| Windows | `yuepu-windows` | 没有购买代码签名证书，首次运行会出现 SmartScreen 提示 |
-| 安卓 8.0 以上 | `yuepu-android-debug` | 测试签名。**每次编译的签名不同，升级要先卸载，卸载前请导出备份或确认已同步** |
-| Chrome / Edge 插件 | `yuepu-extension` | 解压后，在扩展程序页打开“开发者模式”，选“加载已解压的扩展程序” |
-| 网页 | 无需下载 | 打开你的服务器地址 |
+| Windows | `…-windows-x64-setup.exe` | 没有购买代码签名证书，首次运行会出现 SmartScreen 提示 |
+| 安卓 8.0 以上 | `…-android.apk` | 目前是测试签名，**升级要先卸载，卸载前请导出备份或确认已同步** |
+| Chrome / Edge 插件 | `…-chrome-edge-extension.zip` | 解压后，在扩展程序页打开“开发者模式”，选“加载已解压的扩展程序” |
+| 网页 | `…-web.zip` | 含同步服务。装好 Node.js 24 后解压，Windows 双击 `start.bat`，其他系统运行 `sh start.sh` |
+
+发布新版本：改好各处版本号，推送 `v` 开头的标签，全部测试通过后会自动发布。
 
 ## 开发
 
