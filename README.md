@@ -53,7 +53,7 @@ docker compose logs yuepu     # 查看邀请码
 | Chrome / Edge 插件 | `…-chrome-edge-extension.zip` | 解压后，在扩展程序页打开“开发者模式”，选“加载已解压的扩展程序” |
 | 网页 | `…-web.zip` | 含同步服务。装好 Node.js 24 后解压，Windows 双击 `start.bat`，其他系统运行 `sh start.sh` |
 
-发布新版本：改好各处版本号，推送 `v` 开头的标签，全部测试通过后会自动发布。
+发布新版本：改好各处版本号，推送 `v` 开头的标签（或在 Releases 页面新建一个），全部测试通过后会自动传上安装包。
 
 ## 开发
 

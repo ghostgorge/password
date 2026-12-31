@@ -130,4 +130,6 @@ jobs:
           mv dl/yuepu-android/*.apk "out/yuepu-$V-android.apk"
           (cd dl && zip -qr "../out/yuepu-$V-chrome-edge-extension.zip" yuepu-extension && zip -qr "../out/yuepu-$V-web.zip" yuepu-web)
           (cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          gh release create "$TAG" out/* --title "钥谱 $V" --notes-file .github/release-notes.md --verify-tag
+          # 在网页上手动建的 Release 已经存在，只补传安装包；不覆盖已有文件
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "钥谱 $V" --notes-file .github/release-notes.md --verify-tag
+          gh release upload "$TAG" out/*
