@@ -28,28 +28,36 @@ class Form(structure: AssistStructure) {
     var password: AutofillId? = null
     val pkg: String = structure.activityComponent.packageName
 
-    /** 网页域名。只在来源是已知浏览器时才可信，其他应用可以随意伪造 */
+    /**
+     * 密码框自己所在的网页域名，不是整页的域名：页面里可能嵌着第三方框架，不能把主站的密码填进去。
+     * 只在来源是已知浏览器时才可信，其他应用可以随意伪造。
+     */
     var domain: String? = null
-        get() = if (pkg in BROWSERS) field else null
+        private set
+    private var userDomain: String? = null
     private var lastText: AutofillId? = null
+    private var lastTextDomain: String? = null
 
     init {
-        for (i in 0 until structure.windowNodeCount) walk(structure.getWindowNodeAt(i).rootViewNode)
-        if (password != null && username == null) username = lastText
+        for (i in 0 until structure.windowNodeCount) walk(structure.getWindowNodeAt(i).rootViewNode, null)
+        if (username == null) { username = lastText; userDomain = lastTextDomain }
+        // 用户名框和密码框不在同一个网站里，就只填密码
+        if (userDomain != domain) username = null
+        if (pkg !in BROWSERS) domain = null
     }
 
-    private fun walk(n: ViewNode) {
-        n.webDomain?.takeIf { it.isNotBlank() }?.let { if (domain == null) domain = it.lowercase() }
+    private fun walk(n: ViewNode, inherited: String?) {
+        val here = n.webDomain?.takeIf { it.isNotBlank() }?.lowercase() ?: inherited
         val id = n.autofillId
         if (id != null && n.visibility == View.VISIBLE && n.isEnabled && n.autofillType == View.AUTOFILL_TYPE_TEXT) {
             when (kind(n)) {
-                Kind.PASSWORD -> if (password == null) password = id
-                Kind.USERNAME -> if (username == null) username = id
-                Kind.TEXT -> if (password == null) lastText = id
+                Kind.PASSWORD -> if (password == null) { password = id; domain = here }
+                Kind.USERNAME -> if (username == null) { username = id; userDomain = here }
+                Kind.TEXT -> if (password == null) { lastText = id; lastTextDomain = here }
                 Kind.OTHER -> Unit
             }
         }
-        for (i in 0 until n.childCount) walk(n.getChildAt(i))
+        for (i in 0 until n.childCount) walk(n.getChildAt(i), here)
     }
 
     private enum class Kind { USERNAME, PASSWORD, TEXT, OTHER }

@@ -22,6 +22,9 @@ class YuepuAutofillService : AutofillService() {
         val ids = listOfNotNull(form.username, form.password)
         if (form.password == null || form.pkg == packageName || !SecureStore.hasFill(this)) return callback.onSuccess(null)
 
+        // 浏览器没说明是哪个网站时不填，否则“记住这个应用”会变成对所有网页都放行
+        if (form.pkg in Form.BROWSERS && form.domain == null) return callback.onSuccess(null)
+
         val intent = Intent(this, FillActivity::class.java)
             .putExtra(FillActivity.USERNAME, form.username)
             .putExtra(FillActivity.PASSWORD, form.password)
