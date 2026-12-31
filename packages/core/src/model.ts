@@ -55,6 +55,8 @@ export interface Conflict {
   value: unknown;
   at: number;
   device: string;
+  /** 冲突的是密码时，连同它的“留一截”、强度等信息一起留底 */
+  meta?: Partial<Pick<Item, 'tail' | 'strength' | 'pwChangedAt' | 'hasTotp'>>;
 }
 
 export interface Item {

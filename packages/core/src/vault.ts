@@ -73,6 +73,10 @@ export interface BackupFile {
   items: { id: string; blob: string }[];
 }
 
+/** 单条密文上限，与服务器一致。超过的条目会被拒收并挡住整个同步，所以在保存时就拦下 */
+const MAX_BLOB = 512 * 1024;
+const MAX_BATCH = 4 * 1024 * 1024;
+
 export class WrongPassword extends Error {
   constructor(withKey = false) {
     super(withKey ? '主密码或设备密钥不对' : '主密码不对');
@@ -268,7 +272,9 @@ export class Vault {
   private async commit(items: Item[]): Promise<void> {
     const recs = items.map((i) => {
       const old = this.records.get(i.id);
-      return { id: i.id, blob: this.enc(i), base: old?.base ?? null, seq: old?.seq ?? 0, dirty: true };
+      const blob = this.enc(i);
+      if (blob.length > MAX_BLOB) throw new Error(`“${i.title}”内容太长，请拆成几条保存`);
+      return { id: i.id, blob, base: old?.base ?? null, seq: old?.seq ?? 0, dirty: true };
     });
     // 先同步更新内存再落盘：避免等待落盘期间同步流程基于旧状态写入
     recs.forEach((r) => this.records.set(r.id, r));
@@ -298,6 +304,7 @@ export class Vault {
   resolveConflict(item: Item, c: Conflict, take: boolean): Promise<Item> {
     const next: Item = { ...item, conflicts: item.conflicts.filter((x) => x.id !== c.id) };
     if (take) {
+      Object.assign(next, c.meta);
       if (c.field.startsWith('secrets.')) {
         const k = c.field.slice(8);
         if (!next.secrets) throw new Error('该条目已改为“重要”，请用主密码打开后手动修改');
@@ -414,9 +421,15 @@ export class Vault {
     return this.sync();
   }
 
-  /** 停止本机同步，本地数据保留。这是最后一台设备时，服务器上的密文会一并删除。 */
-  async disableSync(): Promise<void> {
-    if (this.remote && this.deviceId) await this.remote.removeDevice(this.deviceId).catch(() => undefined);
+  /** 停止本机同步，本地数据保留。这是最后一台设备时，服务器上的密文会一并删除。
+   * 连不上服务器时会抛错；force 表示仍然断开本机，但服务器上的内容不会被清理。 */
+  async disableSync(force = false): Promise<void> {
+    try {
+      if (this.remote && this.deviceId) await this.remote.removeDevice(this.deviceId);
+    } catch (e) {
+      // 401 / 404 说明服务器上早已没有这台设备，等于已经移除
+      if (!force && !(e instanceof RemoteError && (e.status === 401 || e.status === 404))) throw e;
+    }
     this.remote = null;
     this.deviceId = null;
     const recs = [...this.records.values()].map((r) => ({ ...r, base: null, seq: 0, dirty: true }));
@@ -542,8 +555,10 @@ export class Vault {
     let ok = true;
     const dirty = [...this.records.values()].filter((r) => r.dirty);
     const needHeader = this.meta.header.rev > this.serverHeaderRev;
-    for (let i = 0; i < dirty.length || (i === 0 && needHeader); i += 100) {
-      const batch = dirty.slice(i, i + 100);
+    for (let i = 0, n = 0; i < dirty.length || (i === 0 && needHeader); i += Math.max(n, 1)) {
+      n = 0;
+      for (let size = 0; n < 100 && i + n < dirty.length && (n === 0 || size + dirty[i + n].blob.length <= MAX_BATCH); n++) size += dirty[i + n].blob.length;
+      const batch = dirty.slice(i, i + n);
       const sentHeader = i === 0 && needHeader ? this.meta.header : null;
       const res = await remote.push({
         changes: batch.map((r) => ({ id: r.id, baseSeq: r.seq, blob: r.blob })),

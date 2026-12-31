@@ -146,6 +146,28 @@ describe('多设备同步', () => {
     expect(n()).toBe(1);
   });
 
+  it('大量大内容会分批上传；单条过大在保存时就拦下', async () => {
+    const { a, b } = await setup();
+    const big = 'x'.repeat(250_000);
+    await a.saveMany(Array.from({ length: 40 }, (_, i) => ({ item: newItem('note', { title: `big${i}` }), secrets: { fields: { content: big }, history: [] } })));
+    await a.sync();
+    expect(a.pending).toBe(0);
+    await b.sync();
+    expect(b.all()).toHaveLength(41);
+    await expect(a.save(newItem('note', { title: '超长' }), { fields: { content: 'x'.repeat(600_000) }, history: [] })).rejects.toThrow('太长');
+    expect(a.all()).toHaveLength(41);
+  });
+
+  it('连不上服务器时，停止同步会报错而不是假装成功', async () => {
+    const { a } = await setup();
+    const r = (a as unknown as { remote: HttpRemote }).remote as unknown as { url: string };
+    r.url = 'http://127.0.0.1:9';
+    await expect(a.disableSync()).rejects.toThrow('连不上');
+    expect(a.serverUrl).not.toBeNull();
+    await a.disableSync(true);
+    expect(a.serverUrl).toBeNull();
+  });
+
   it('不同保险库互相访问不到', async () => {
     const x = await setup();
     const y = await setup();

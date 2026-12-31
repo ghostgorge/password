@@ -51,8 +51,8 @@ export function merge3(base: Item | null, local: Item, remote: Item, seal: SealF
   const localNewer = local.updatedAt >= remote.updatedAt;
   const [win, lose] = localNewer ? [local, remote] : [remote, local];
   const conflicts: Conflict[] = [];
-  const clash = (field: string, value: unknown) => {
-    conflicts.push({ id: randomId(), field, value, at: lose.updatedAt, device: lose.updatedBy });
+  const clash = (field: string, value: unknown, meta?: Conflict['meta']) => {
+    conflicts.push({ id: randomId(), field, value, at: lose.updatedAt, device: lose.updatedBy, ...(meta ? { meta } : {}) });
   };
 
   /** 返回合并值；keep 表示冲突时要不要留底 */
@@ -110,7 +110,7 @@ const secretGroup = (i: Item) => ({
 
 function mergeSecrets(
   base: Item | null, local: Item, remote: Item, win: Item, lose: Item, out: Item, seal: SealFn,
-  clash: (f: string, v: unknown) => void,
+  clash: (f: string, v: unknown, meta?: Conflict['meta']) => void,
 ): void {
   const [g, l, r] = [base && secretGroup(base), secretGroup(local), secretGroup(remote)];
   if (same(l, r)) return void Object.assign(out, r);
@@ -131,7 +131,7 @@ function mergeSecrets(
       else {
         v = win.secrets!.fields[k] ?? '';
         const other = lose.secrets!.fields[k] ?? '';
-        if (other) clash(`secrets.${k}`, other);
+        if (other) clash(`secrets.${k}`, other, k === 'password' ? { tail: lose.tail, strength: lose.strength, pwChangedAt: lose.pwChangedAt } : undefined);
       }
       if (v) fields[k] = v;
     }
@@ -151,7 +151,7 @@ function mergeSecrets(
   // 如果较新的是普通级别，也按“重要”处理，避免合并让保护级别悄悄降低。
   const asSealed = (i: Item): string => i.sealed ?? seal(i.id, i.secrets!);
   Object.assign(out, secretGroup(win), { level: 'important', secrets: null, sealed: asSealed(win) });
-  clash('sealed', asSealed(lose));
+  clash('sealed', asSealed(lose), { tail: lose.tail, strength: lose.strength, pwChangedAt: lose.pwChangedAt, hasTotp: lose.hasTotp });
 }
 
 function mergePlan(base: Plan | null, local: Plan | null, remote: Plan | null): Plan | null {

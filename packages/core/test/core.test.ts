@@ -185,6 +185,14 @@ describe('三方合并', () => {
       expect(values.some((v) => String(v).includes('plain') && String(v).startsWith('sealed:'))).toBe(true);
     }
   });
+  it('“留一截”的信息跟着各自的密码走', async () => {
+    const l = { ...pw(base, 'short', 200, '电脑'), tail: { missing: 4, hint: '门牌' } };
+    const m = merge3(base, l, pw(base, 'full', 300, '手机'), seal);
+    expect(m).toMatchObject({ tail: null, conflicts: [{ value: 'short', meta: { tail: { missing: 4 } } }] });
+    const v = await Vault.create(new MemoryStorage(), 'pw', '电脑', FAST);
+    const saved = await v.save(m);
+    expect(await v.resolveConflict(saved, saved.conflicts[0], true)).toMatchObject({ tail: { missing: 4, hint: '门牌' }, secrets: { fields: { password: 'short' } } });
+  });
   it('交换两边的顺序，结果一致', () => {
     const l = pw({ ...base, title: 'L' }, 'mine', 200, '电脑');
     const r = pw({ ...base, note: 'R' }, 'theirs', 300, '手机');

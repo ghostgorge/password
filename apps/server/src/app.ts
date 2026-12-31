@@ -13,6 +13,7 @@ const MAX_BODY = 8 * 1024 * 1024;
 const MAX_BLOB = 512 * 1024;
 const MAX_ITEMS = 20_000;
 const PAGE = 300;
+const PAGE_BYTES = 4 * 1024 * 1024;
 const PAIR_MS = 5 * 60_000;
 
 class HttpError extends Error {
@@ -190,9 +191,14 @@ export function createApp({ db, invite, webRoot, trustProxy, publicRate = 20 }: 
         const since = Number(query.get('since') ?? 0);
         if (!Number.isSafeInteger(since) || since < 0) throw bad();
         const acc = q.account.get(d.account) as unknown as Account;
-        const rows = q.since.all(acc.id, since, PAGE + 1) as unknown as PullResponse['items'];
-        const items = rows.slice(0, PAGE);
-        const more = rows.length > PAGE;
+        const items: PullResponse['items'] = [];
+        let size = 0;
+        let more = false;
+        for (const row of q.since.iterate(acc.id, since, PAGE + 1) as Iterable<PullResponse['items'][number]>) {
+          size += row.blob.length;
+          if (items.length === PAGE || (items.length > 0 && size > PAGE_BYTES)) { more = true; break; }
+          items.push(row);
+        }
         return {
           header: JSON.parse(acc.header), items, more, seq: acc.seq,
           cursor: more ? items[items.length - 1].seq : acc.seq,

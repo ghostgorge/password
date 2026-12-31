@@ -1,4 +1,4 @@
-import { type DeviceInfo, type Item, type VaultStorage, exportCsv, importCsv, isInsecureServer, normalizeServer, parseBackup } from '@yuepu/core';
+import { type DeviceInfo, type Item, type Vault, type VaultStorage, exportCsv, importCsv, isInsecureServer, normalizeServer, parseBackup } from '@yuepu/core';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useApp, useTask } from './app.tsx';
 import { FilePick, KeyCard, NewPassword } from './gate.tsx';
@@ -35,6 +35,15 @@ export function Settings({ storage, onErased }: { storage: VaultStorage; onErase
       {dlg === 'erase' && <Erase storage={storage} onErased={onErased} onClose={() => setDlg(null)} />}
     </main>
   );
+}
+
+async function disconnect(vault: Vault): Promise<void> {
+  try {
+    await vault.disableSync();
+  } catch (e) {
+    if (!confirm(`${(e as Error).message}，没能在服务器上移除这台设备，那里的密文也不会清理。\n\n仍然断开吗？`)) throw e;
+    await vault.disableSync(true);
+  }
 }
 
 function Sync() {
@@ -84,7 +93,7 @@ function Sync() {
       <ErrorText>{rejoin === null && error}</ErrorText>
       <div className="row"><Button primary busy={busy} onClick={() => void run(async () => setPair(await vault.createPairing()))}>添加设备</Button>
         {sync.state === 'error' && <Button onClick={() => setRejoin('')}>重新配对</Button>}
-        <Button onClick={() => { if (confirm(lone ? '停止同步？这是唯一的设备，服务器上的密文会一并删除，本机数据保留。' : '停止同步？本机数据保留，但不再与其他设备更新。')) void run(() => vault.disableSync()).then(() => syncNow()); }}>停止同步</Button></div>
+        <Button onClick={() => { if (confirm(lone ? '停止同步？这是唯一的设备，服务器上的密文会一并删除，本机数据保留。' : '停止同步？本机数据保留，但不再与其他设备更新。')) void run(() => disconnect(vault)).then(() => syncNow()); }}>停止同步</Button></div>
       {pair && <PairDialog pair={pair} onClose={() => setPair(null)} />}
       {rejoinForm}
     </Section>
@@ -211,7 +220,7 @@ function Erase({ storage, onErased, onClose }: { storage: VaultStorage; onErased
       <Field id="erase-confirm" label="输入“清除”两个字确认" value={text} onChange={(e) => setText(e.target.value)} />
       <ErrorText>{error}</ErrorText>
       <Button danger busy={busy} disabled={text.trim() !== '清除'} onClick={() => void run(async () => {
-        if (vault.serverUrl) await vault.disableSync();
+        if (vault.serverUrl) await disconnect(vault);
         if (native) await Promise.all([native.biometricClear(), native.autofillClear()]);
         setPrefs({ biometric: false, autofill: false });
         await storage.clear();

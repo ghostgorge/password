@@ -33,10 +33,10 @@ jobs:
       - run: docker build -f apps/server/Dockerfile -t yuepu .
       - name: 启动并检查
         run: |
-          docker run -d --name y -p 8787:8787 --read-only --tmpfs /tmp --cap-drop ALL yuepu
+          docker run -d --name yuepu-test -p 8787:8787 --read-only --tmpfs /tmp --cap-drop ALL yuepu
           for i in $(seq 20); do curl -fs localhost:8787/v1/health && break; sleep 1; done
           curl -fs localhost:8787/ | grep -q 钥谱
-          docker logs y
+          docker logs yuepu-test
 
   android:
     runs-on: ubuntu-latest
