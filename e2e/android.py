@@ -59,6 +59,15 @@ def edit(name, value):
     sh(f"input text '{value}'"); time.sleep(0.6)
     got = len((field(name) or {}).get('text', ''))
     if got != len(value): raise SystemExit(f'✗ “{name}”应有 {len(value)} 个字，实际 {got}')
+def finger(title):
+    """等系统的指纹框真的弹出来再按，按空的话框会一直留在那里"""
+    exact(title); time.sleep(1); touch()
+    end = time.time() + 15
+    while time.time() < end:
+        ns = nodes()
+        if ns and not any(label(n) == title for n in ns): return
+        touch()
+    raise SystemExit(f'✗ 指纹框没有关闭：{title}')
 def touch():
     adb('emu', 'finger', 'touch', '1'); time.sleep(0.4); adb('emu', 'finger', 'remove'); time.sleep(0.8)
 def ok(s): print('✓', s, flush=True)
@@ -78,6 +87,7 @@ def enroll():
         elif go: tap(go)
         else: touch()
     sh('input keyevent 3')
+    if not re.search(r'"count":[1-9]', sh('dumpsys fingerprint')): print('! 系统里没有查到已录入的指纹', flush=True)
 
 adb('install', '-r', f'{OUT}/release/app-release.apk', check=True)
 adb('install', '-r', f'{OUT}/androidTest/debug/app-debug-androidTest.apk', check=True)
@@ -98,7 +108,9 @@ try:
 
     tap(exact('设置'))
     box = lambda t: scroll_to(t, 'CheckBox')
-    tap(box('指纹解锁')); time.sleep(2); touch(); time.sleep(2)
+    b = box('指纹解锁')
+    assert b.get('enabled') == 'true', f'指纹解锁不可用：{label(b)}'
+    tap(b); finger('开启指纹解锁'); time.sleep(1)
     assert box('指纹解锁').get('checked') == 'true', '指纹解锁没有开启'
     ok('原生桥接可用，指纹解锁已开启')
     sh(f'settings put secure autofill_service {PKG}/{PKG}.YuepuAutofillService')
@@ -107,15 +119,15 @@ try:
     assert box('自动填充').get('checked') == 'true', '自动填充没有开启'
 
     for _ in range(6): sh('input swipe 540 900 540 1700 200')
-    tap(exact('锁定', 'Button')); time.sleep(3); touch()
+    tap(exact('锁定', 'Button')); finger('解锁钥谱')
     exact('锁定', 'Button', wait=20); ok('锁定后用指纹解锁成功')
 
     sh(f'am force-stop {PKG}')
     sh(f'am start -W -n {PKG}.test/{PKG}.FakeLoginActivity'); time.sleep(2)
     user = find(lambda n: label(n) == 'account' or n.get('hint') == 'account', why='假登录页')
     tap(user)
-    tap(exact('用钥谱填充')); time.sleep(3)
-    touch()
+    tap(exact('用钥谱填充')); text('取消', wait=20)  # 指纹框的标题和填充项同名，靠“取消”按钮辨认
+    time.sleep(1); touch()
     tap(text('demo', wait=20))
     tap(text('确认填充', 'Button')); time.sleep(2)
     got = [label(n) for n in nodes() if n['class'] == 'android.widget.EditText']
