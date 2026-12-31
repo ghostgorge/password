@@ -113,10 +113,8 @@ try:
     sh(f'am force-stop {PKG}')
     sh(f'am start -W -n {PKG}.test/{PKG}.FakeLoginActivity'); time.sleep(2)
     user = find(lambda n: label(n) == 'account' or n.get('hint') == 'account', why='假登录页')
-    x, _, bottom = center(user)
-    tap(user); time.sleep(3)
-    # 下拉项在独立窗口里，界面树看不到，按位置点输入框正下方
-    sh(f'input tap {x} {bottom + 70}'); time.sleep(3)
+    tap(user)
+    tap(exact('用钥谱填充')); time.sleep(3)
     touch()
     tap(text('demo', wait=20))
     tap(text('确认填充', 'Button')); time.sleep(2)
